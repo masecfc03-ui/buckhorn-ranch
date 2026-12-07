@@ -1002,10 +1002,10 @@
     }
 
     /* ── ANIMAL GALLERY ────────────────────────────────────── */
-    .ag-tabs { display: flex; justify-content: center; gap: 0; margin-bottom: 40px; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; width: fit-content; margin-left: auto; margin-right: auto; }
-    .ag-tab { background: none; border: none; padding: 9px 28px; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; font-family: system-ui, sans-serif; color: var(--brown); cursor: pointer; transition: background 0.15s, color 0.15s; }
-    .ag-tab.active { background: var(--ink); color: var(--bone); }
-    .ag-tab:not(.active):hover { background: var(--parchment); }
+    .ag-tabs { display: flex; justify-content: center; gap: 0; margin-bottom: 40px; border: 2px solid var(--brass); border-radius: 6px; overflow: hidden; width: fit-content; margin-left: auto; margin-right: auto; box-shadow: 0 2px 12px rgba(168,133,75,0.18); }
+    .ag-tab { background: none; border: none; padding: 14px 48px; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; font-family: system-ui, sans-serif; font-weight: 700; color: var(--brown); cursor: pointer; transition: background 0.2s, color 0.2s; }
+    .ag-tab.active { background: var(--brass); color: #fff; }
+    .ag-tab:not(.active):hover { background: rgba(168,133,75,0.12); color: var(--brass); }
     .ag-panel { display: none; }
     .ag-panel.active { display: block; }
     .ag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; max-width: 960px; margin: 0 auto; }
