@@ -34,6 +34,15 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: c7b73915d81382942e06faea38359c6d
         run: npx --yes wrangler@4 deploy
+      - name: Secrets are still attached
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          names=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/c7b73915d81382942e06faea38359c6d/workers/scripts/buckhorn-proxy/settings" | jq -r '[.result.bindings[]?.name] | sort | join(" ")')
+          echo "bindings: $names"
+          for need in ANTHROPIC_KEY GH_TOKEN PASSCODE_HASH SESSION_SECRET BHR_KV; do
+            echo " $names " | grep -q " $need " || { echo "MISSING: $need"; exit 1; }
+          done
       - name: Smoke test
         run: |
           sleep 8

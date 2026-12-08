@@ -254,6 +254,25 @@ async function handleAdminPage() {
   });
 }
 
+// Files the admin assistant is allowed to create or change.
+function isAdminWritablePath(path) {
+  if (typeof path !== 'string' || path.includes('..') || path.startsWith('/')) return false;
+  return path === 'content.json' || path.startsWith('v2/');
+}
+
+// _localDataUrl is a browser-only upload preview (megabytes of base64). Never store or publish it.
+function stripPreviews(draft) {
+  if (!draft || !Array.isArray(draft.photos)) return draft;
+  return {
+    ...draft,
+    photos: draft.photos.map((p) => {
+      if (!p || p._localDataUrl === undefined) return p;
+      const { _localDataUrl, ...rest } = p;
+      return rest;
+    }),
+  };
+}
+
 async function handleGetDraft(env) {
   const raw = await env.BHR_KV.get('draft:current');
   if (raw) {
@@ -273,7 +292,7 @@ async function handlePutDraft(request, env) {
   }
 
   const { _fieldLog, ...draft } = body;
-  await env.BHR_KV.put('draft:current', JSON.stringify(draft));
+  await env.BHR_KV.put('draft:current', JSON.stringify(stripPreviews(draft)));
 
   if (Array.isArray(_fieldLog) && _fieldLog.length > 0) {
     const ts = Date.now();
@@ -286,7 +305,8 @@ async function handlePutDraft(request, env) {
 async function handlePublish(request, env) {
   let body;
   try { body = await request.json(); } catch { return err('Invalid JSON'); }
-  const { draft, summary } = body;
+  const summary = body.summary;
+  const draft = stripPreviews(body.draft);
   if (!draft || !summary) return err('draft and summary required');
 
   // Preflight checks
@@ -615,6 +635,11 @@ CURRENT SITE FILES:${fileContext}`;
         continue;
       }
 
+      if (!isAdminWritablePath(patch.path)) {
+        patchResults.push({ path: String(patch.path), op: patch.create ? 'create' : 'patch', ok: false, error: 'This file cannot be edited from the admin' });
+        continue;
+      }
+
       if (patch.create) {
         fileMap.set(patch.path, { content: patch.content, sha: null, dirty: true });
         patchResults.push({ path: patch.path, op: 'create', ok: true });
@@ -835,6 +860,8 @@ async function handlePreview(request, env) {
     content = await res.json();
   }
 
+  content = stripPreviews(content);
+
   // Fetch the v2 public site HTML — cache-bust so Timmy dev changes show immediately
   const siteRes = await fetch(`${GH_RAW}/v2/index.html?t=${Date.now()}`, { cf: { cacheEverything: false } });
   if (!siteRes.ok) {
@@ -871,7 +898,7 @@ async function handlePreviewToken(request, env, session) {
     { expirationTtl: 259200 }
   );
 
-  const workerHost = 'https://buckhorn-proxy.masecfc03.workers.dev';
+  const workerHost = new URL(request.url).origin;
   return json({
     token,
     url: `${workerHost}/preview?token=${token}`,
