@@ -7,13 +7,13 @@
   (function() {
     if (window.__BHR_PREVIEW__) return; // skip gate in admin preview
     var GATE_KEY = 'bhr_gate';
-    var CORRECT = '3006';
+    var CODES = ['3006', 'bucks'];
     function hashCode(s) {
       var h = 0;
       for (var i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
       return String(h);
     }
-    var CORRECT_HASH = hashCode(CORRECT);
+    var CORRECT_HASH = hashCode(CODES.join('|'));
     if (sessionStorage.getItem(GATE_KEY) === CORRECT_HASH) return;
     // Build gate UI
     document.documentElement.style.overflow = 'hidden';
@@ -30,7 +30,7 @@
       '#bhr-gate input:focus{border-color:#A8854B;background:rgba(168,133,75,0.1);}',
       '#bhr-gate .gerr{color:#c07070;font-size:13px;margin-top:12px;letter-spacing:0.06em;min-height:18px;}',
       '#bhr-gate .govl{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(20,10,5,0.35) 0%,rgba(10,5,2,0.65) 100%);pointer-events:none;z-index:1;}',
-      '@media(max-width:520px){#bhr-gate .gphoto{display:none;}#bhr-gate .gcenter{background:linear-gradient(135deg,#2B221B,#1a130e);}}
+      '@media(max-width:520px){#bhr-gate .gphoto{display:none;}#bhr-gate .gcenter{background:linear-gradient(135deg,#2B221B,#1a130e);}}'
     ].join('');
     document.head.appendChild(style);
     var gate = document.createElement('div');
@@ -66,16 +66,16 @@
         leftSrc ? '<div class="gphoto"><div class="govl"></div><img src="'+leftSrc+'" alt=""></div>' : '',
         '<div class="gcenter">',
           '<h2>Buckhorn Ranch</h2>',
-          '<input id="bhr-gate-input" type="password" maxlength="12" placeholder="passcode" autocomplete="off" autofocus inputmode="numeric">',
+          '<input id="bhr-gate-input" type="password" maxlength="12" placeholder="passcode" autocomplete="off" autocapitalize="off" autocorrect="off" autofocus>',
           '<div class="gerr" id="bhr-gate-err"></div>',
         '</div>',
         rightSrc ? '<div class="gphoto"><div class="govl"></div><img src="'+rightSrc+'" alt=""></div>' : '',
       '</div>'
     ].join('');
-    document.body.appendChild(gate);
+    (document.body || document.documentElement).appendChild(gate);
     function tryPass() {
-      var val = document.getElementById('bhr-gate-input').value.trim();
-      if (hashCode(val) === CORRECT_HASH) {
+      var val = document.getElementById('bhr-gate-input').value.trim().toLowerCase();
+      if (CODES.indexOf(val) !== -1) {
         sessionStorage.setItem(GATE_KEY, CORRECT_HASH);
         gate.style.transition = 'opacity 0.5s';
         gate.style.opacity = '0';
