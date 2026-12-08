@@ -765,12 +765,26 @@ let previewUrl = null;
    ============================================================ */
 function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
 
+// _localDataUrl is an in-memory preview for a photo that was just uploaded.
+// It is megabytes of base64, so it must never be saved, published or sent to Timmy.
+function draftForSave(d) {
+  if (!d || !Array.isArray(d.photos)) return d;
+  return Object.assign({}, d, { photos: d.photos.map(function (p) {
+    if (!p || p._localDataUrl === undefined) return p;
+    var c = Object.assign({}, p); delete c._localDataUrl; return c;
+  }) });
+}
+
+function pathKeys(path) {
+  return String(path).replace(/\[(\d+)\]/g, '.$1').split('.').filter(k => k !== '');
+}
+
 function getPath(obj, path) {
-  return path.split('.').reduce((cur, k) => (cur == null ? undefined : cur[k]), obj);
+  return pathKeys(path).reduce((cur, k) => (cur == null ? undefined : cur[k]), obj);
 }
 
 function setPath(obj, path, value) {
-  const keys = path.split('.');
+  const keys = pathKeys(path);
   let cur = obj;
   for (let i = 0; i < keys.length - 1; i++) {
     if (cur[keys[i]] == null) cur[keys[i]] = {};
@@ -875,7 +889,7 @@ async function initApp() {
   try {
     const res = await api('GET', '/api/draft');
     if (res.status === 401) { showLogin(); return; }
-    draft = normalizeDraft(await res.json());
+    draft = normalizeDraft(draftForSave(await res.json()));
     showApp();
     renderForm();
     loadChatHistory();
@@ -889,7 +903,7 @@ async function initApp() {
   try {
     const res = await api('GET', '/api/draft');
     if (res.ok) {
-      draft = normalizeDraft(await res.json());
+      draft = normalizeDraft(draftForSave(await res.json()));
       showApp();
       renderForm();
       loadChatHistory();
@@ -946,7 +960,7 @@ function scheduleSave() {
 
 async function doSave() {
   try {
-    await apiJson('PUT', '/api/draft', draft);
+    await apiJson('PUT', '/api/draft', draftForSave(draft));
     document.getElementById('save-indicator').textContent = 'Saved ✓';
     setTimeout(() => { document.getElementById('save-indicator').textContent = ''; }, 2000);
   } catch (e) {
@@ -1993,7 +2007,7 @@ async function sendChat() {
   const systemPrompt = `You are Timmy, the ranch site manager for Buckhorn Ranch. You manage the entire website — content, photos, galleries, tabs, sections, and layout — through structured change proposals.
 
 Current site content (JSON):
-${JSON.stringify(draft, null, 2)}
+${JSON.stringify(draftForSave(draft), null, 2)}
 
 When John asks you to make any change, respond with a JSON block in this exact format:
 {
@@ -2882,7 +2896,7 @@ document.getElementById('confirm-publish-btn').addEventListener('click', async (
   confirmBtn.textContent = 'Publishing…';
 
   try {
-    await apiJson('POST', '/api/publish', { draft, summary });
+    await apiJson('POST', '/api/publish', { draft: draftForSave(draft), summary });
     draft.meta.publishedAt = new Date().toISOString();
     draft.meta.publishedSummary = summary;
     closeModal('publish-modal');
@@ -2928,7 +2942,7 @@ async function openHistoryModal() {
         try {
           const vData = await apiJson('GET', '/api/versions/' + encodeURIComponent(btn.dataset.vkey));
           pushUndo();
-          draft = normalizeDraft(vData.content || vData.draft || vData);
+          draft = normalizeDraft(draftForSave(vData.content || vData.draft || vData));
           draft.meta.schemaVersion = 1;
           renderForm();
           scheduleSave();

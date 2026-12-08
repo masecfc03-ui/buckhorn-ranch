@@ -28,6 +28,8 @@
       '#bhr-gate input{width:160px;padding:12px 16px;background:rgba(245,241,232,0.08);border:1px solid rgba(168,133,75,0.6);border-radius:2px;color:#F5F1E8;font-size:22px;text-align:center;letter-spacing:0.28em;outline:none;font-family:system-ui,sans-serif;-webkit-text-security:disc;}',
       '#bhr-gate input::placeholder{color:rgba(245,241,232,0.3);letter-spacing:0.1em;font-size:14px;}',
       '#bhr-gate input:focus{border-color:#A8854B;background:rgba(168,133,75,0.1);}',
+      '#bhr-gate button{margin-top:16px;width:160px;padding:12px 16px;background:#A8854B;border:1px solid #A8854B;border-radius:2px;color:#fff;font-size:13px;font-weight:600;letter-spacing:0.22em;text-transform:uppercase;font-family:system-ui,sans-serif;cursor:pointer;-webkit-appearance:none;appearance:none;}',
+      '#bhr-gate button:active{background:#8f6f3c;}',
       '#bhr-gate .gerr{color:#c07070;font-size:13px;margin-top:12px;letter-spacing:0.06em;min-height:18px;}',
       '#bhr-gate .govl{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(20,10,5,0.35) 0%,rgba(10,5,2,0.65) 100%);pointer-events:none;z-index:1;}',
       '@media(max-width:520px){#bhr-gate .gphoto{display:none;}#bhr-gate .gcenter{background:linear-gradient(135deg,#2B221B,#1a130e);}}'
@@ -66,7 +68,8 @@
         leftSrc ? '<div class="gphoto"><div class="govl"></div><img src="'+leftSrc+'" alt=""></div>' : '',
         '<div class="gcenter">',
           '<h2>Buckhorn Ranch</h2>',
-          '<input id="bhr-gate-input" type="password" maxlength="12" placeholder="passcode" autocomplete="off" autocapitalize="off" autocorrect="off" autofocus>',
+          '<input id="bhr-gate-input" type="password" maxlength="12" placeholder="passcode" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go" autofocus>',
+          '<button id="bhr-gate-btn" type="button">Enter</button>',
           '<div class="gerr" id="bhr-gate-err"></div>',
         '</div>',
         rightSrc ? '<div class="gphoto"><div class="govl"></div><img src="'+rightSrc+'" alt=""></div>' : '',
@@ -92,6 +95,7 @@
     document.getElementById('bhr-gate-input').addEventListener('keydown', function(e){
       if (e.key === 'Enter') tryPass();
     });
+    document.getElementById('bhr-gate-btn').addEventListener('click', tryPass);
     document.addEventListener('DOMContentLoaded', function(){
       var inp = document.getElementById('bhr-gate-input');
       if (inp) inp.focus();
@@ -1130,7 +1134,25 @@
     @media (max-width: 768px) {
       section { padding: 80px 24px; }
       .pricing-table-wrap { overflow-x: auto; }
-      .pricing-table { min-width: 380px; }
+      /* Fit the screen. A 380px minimum pushed the price column off the edge of a phone. */
+      .pricing-table { min-width: 0; }
+      .pricing-table td:first-child { padding-right: 12px; }
+      /* Side photos: auto margins shrink a grid item to its content, and the image is
+         absolutely positioned, so the box collapsed to 0x0. Give it a width, and clear the
+         280px desktop stagger margins that left large blank gaps. */
+      #sec-ranch .ranch-photo-left,
+      #sec-ranch .ranch-photo-right,
+      #sec-corporate .corp-photo-left,
+      #sec-corporate .corp-photo-right,
+      #sec-contact .contact-photo-left,
+      #sec-contact .contact-photo-right {
+        width: 100%;
+        max-width: 300px;
+        margin: 0 auto;
+      }
+      /* Gallery tabs were wider than a phone screen and made the whole page scroll sideways. */
+      .ag-tabs { max-width: 100%; }
+      .ag-tab { padding: 12px 22px; font-size: 13px; letter-spacing: 0.1em; }
     }
 
     /* ── NOSCRIPT FALLBACK ───────────────────────────────────── */
@@ -1190,6 +1212,29 @@
 <script>
 (function () {
   'use strict';
+
+  /* Missing-file fallback for photos. If img/<id>-<width>.<ext> fails, try the same width as
+     .jpeg / .webp, then the 480px version (always uploaded). Mirrors the admin image proxy. */
+  document.addEventListener('error', function (e) {
+    var img = e.target;
+    if (!img || img.tagName !== 'IMG') return;
+    var failed = img.currentSrc || img.getAttribute('src') || '';
+    var m = failed.match(/(img\/[^?#]+?)-(\d+)\.(?:webp|jpe?g|png)(?:[?#].*)?$/i);
+    if (!m) return;
+    var base = m[1], width = m[2];
+    if (img.__bhrBase !== base) { img.__bhrBase = base; img.__bhrTried = {}; }
+    var failedRel = failed.slice(failed.indexOf(base)).replace(/[?#].*$/, '');
+    img.__bhrTried[failedRel] = true;
+    var candidates = [base + '-' + width + '.jpeg', base + '-' + width + '.webp', base + '-480.jpeg', base + '-480.webp'];
+    for (var i = 0; i < candidates.length; i++) {
+      if (!img.__bhrTried[candidates[i]]) {
+        img.__bhrTried[candidates[i]] = true;
+        img.removeAttribute('srcset');
+        img.src = candidates[i];
+        return;
+      }
+    }
+  }, true);
 
   /* ────────────────────────────────────────────────────────────
      HELPERS
@@ -1304,7 +1349,7 @@
     if (window.__CONTENT__) {
       return Promise.resolve(window.__CONTENT__);
     }
-    return fetch('/content.json').then(function (r) {
+    return fetch('/content.json', { cache: 'no-cache' }).then(function (r) {
       if (!r.ok) throw new Error('Failed to load content.json: ' + r.status);
       return r.json();
     });
@@ -1749,12 +1794,17 @@
     }
 
     var linksHtml = '';
+    function telHref(str) {
+      var digits = String(str).replace(/\D/g, '');
+      if (digits.length === 11 && digits.charAt(0) === '1') digits = digits.slice(1);
+      return 'tel:+1' + digits;
+    }
     if (phone) {
-      var tel = phone.replace(/\D/g, '');
-      linksHtml += '<a href="tel:+1' + escape(tel) + '">' + escape(phone) + '</a>';
+      linksHtml += '<a href="' + escape(telHref(phone)) + '">' + escape(phone) + '</a>';
     }
     if (email) {
-      linksHtml += '<a href="mailto:' + escape(email) + '">' + escape(email) + '</a>';
+      var emailIsPhone = email.indexOf('@') === -1 && email.replace(/\D/g, '').length >= 10;
+      linksHtml += '<a href="' + escape(emailIsPhone ? telHref(email) : 'mailto:' + email) + '">' + escape(email) + '</a>';
     }
 
     return '<section id="sec-contact">' +
@@ -2157,10 +2207,7 @@
     img.onload = function () {
       img.classList.add('lb-visible');
     };
-    img.onerror = function () {
-      /* try lower res */
-      img.src = photoSrc(entry.id, 960, entry);
-    };
+    img.onerror = null; /* missing files are handled by the image fallback at the top of this script */
     cap.textContent = entry.caption || '';
   }
 
