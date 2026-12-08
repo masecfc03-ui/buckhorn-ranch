@@ -1,6 +1,18 @@
 name = "buckhorn-proxy"
 main = "index.js"
-compatibility_date = "2024-01-01"
+# Matches what is live on Cloudflare. Do not lower it.
+compatibility_date = "2026-08-20"
+
+# Keep both addresses working: the workers.dev URL and the custom domain.
+workers_dev = true
+preview_urls = true
+routes = [
+  { pattern = "admin.buckhornranch.net", custom_domain = true }
+]
+
+# Secrets (ANTHROPIC_KEY, GH_TOKEN, PASSCODE_HASH, SESSION_SECRET, SPEND_CAP_DOLLARS) live in
+# Cloudflare and are never stored here. keep_vars stops a deploy from wiping dashboard settings.
+keep_vars = true
 
 [[kv_namespaces]]
 binding = "BHR_KV"
