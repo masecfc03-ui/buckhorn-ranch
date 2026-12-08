@@ -1088,10 +1088,10 @@ function buildLodgingFields() {
   return `
     <div class="field-row">
       <div class="field-group"><label>Per Hunter Rate ($/night pkg)</label>
-        <div class="money-wrap"><span>$</span><input type="number" data-path="lodging.hunterRate.value" value="${l.hunterRate.value || ''}"></div>
+        <div class="money-wrap"><span>$</span><input type="number" data-path="lodging.hunterRate.value" value="${esc(l.hunterRate.value || '')}"></div>
       </div>
       <div class="field-group"><label>Guest Rate</label>
-        <div class="money-wrap"><span>$</span><input type="number" data-path="lodging.guestRate.value" value="${l.guestRate.value || ''}"></div>
+        <div class="money-wrap"><span>$</span><input type="number" data-path="lodging.guestRate.value" value="${esc(l.guestRate.value || '')}"></div>
       </div>
       <div class="field-group"><label>Lodge Sleeps</label>
         <input type="number" data-path="lodging.sleeps.value" value="${esc(l.sleeps.value)}">
@@ -1107,7 +1107,7 @@ function buildWhitetailTable() {
   const rows = draft.whitetailTiers.map((t, i) => `
     <tr>
       <td><input type="text" data-array="whitetailTiers" data-idx="${i}" data-field="scoreRange.value" value="${esc(t.scoreRange.value)}"></td>
-      <td><div class="money-wrap"><span>$</span><input type="number" data-array="whitetailTiers" data-idx="${i}" data-field="fee.value" value="${t.fee.value || ''}"></div></td>
+      <td><div class="money-wrap"><span>$</span><input type="number" data-array="whitetailTiers" data-idx="${i}" data-field="fee.value" value="${esc(t.fee.value || '')}"></div></td>
       <td><button class="tbl-del-btn" data-delarray="whitetailTiers" data-delidx="${i}">✕</button></td>
     </tr>
   `).join('');
@@ -1119,7 +1119,7 @@ function buildExoticsTable() {
     <tr>
       <td><input type="text" data-array="exotics" data-idx="${i}" data-field="animal.value" value="${esc(ex.animal.value)}"></td>
       <td><input type="text" data-array="exotics" data-idx="${i}" data-field="sci.value" value="${esc(ex.sci.value)}"></td>
-      <td><div class="money-wrap"><span>$</span><input type="number" data-array="exotics" data-idx="${i}" data-field="fee.value" value="${ex.fee.value || ''}"></div></td>
+      <td><div class="money-wrap"><span>$</span><input type="number" data-array="exotics" data-idx="${i}" data-field="fee.value" value="${esc(ex.fee.value || '')}"></div></td>
       <td style="text-align:center"><input type="checkbox" data-array="exotics" data-idx="${i}" data-field="onRequest" ${ex.onRequest ? 'checked' : ''}></td>
       <td><input type="text" data-array="exotics" data-idx="${i}" data-field="note.value" value="${esc(ex.note.value)}"></td>
       <td><button class="tbl-del-btn" data-delarray="exotics" data-delidx="${i}">✕</button></td>
@@ -1133,7 +1133,7 @@ function buildWingshootingTable() {
     <tr>
       <td><input type="text" data-array="wingshooting" data-idx="${i}" data-field="hunt.value" value="${esc(ws.hunt.value)}"></td>
       <td><input type="text" data-array="wingshooting" data-idx="${i}" data-field="season.value" value="${esc(ws.season.value)}"></td>
-      <td><div class="money-wrap"><span>$</span><input type="number" data-array="wingshooting" data-idx="${i}" data-field="fee.value" value="${ws.fee.value || ''}"></div></td>
+      <td><div class="money-wrap"><span>$</span><input type="number" data-array="wingshooting" data-idx="${i}" data-field="fee.value" value="${esc(ws.fee.value || '')}"></div></td>
       <td><input type="text" data-array="wingshooting" data-idx="${i}" data-field="unit" value="${esc(ws.unit || '')}"></td>
       <td><input type="text" data-array="wingshooting" data-idx="${i}" data-field="note.value" value="${esc(ws.note.value)}"></td>
       <td><button class="tbl-del-btn" data-delarray="wingshooting" data-delidx="${i}">✕</button></td>
@@ -1339,7 +1339,7 @@ function buildSlotsFields() {
     cgHtml += `<div style="padding:8px 16px;color:var(--brown);font-size:12px">No custom galleries yet.</div>`;
   }
   cgs.forEach((g, gi) => {
-    const photoOpts = (draft.photos || []).map(p => `<option value="${esc(p.id || p.photoId)}">${esc(p.id || p.photoId)}${p.caption ? ' — ' + p.caption : ''}</option>`).join('');
+    const photoOpts = (draft.photos || []).map(p => `<option value="${esc(p.id || p.photoId)}">${esc(p.id || p.photoId)}${p.caption ? ' — ' + esc(p.caption) : ''}</option>`).join('');
     cgHtml += `<div class="form-section-header" style="font-size:14px;padding:8px 16px;background:var(--bone);display:flex;justify-content:space-between;align-items:center">
       <span>${esc(g.label)}</span>
       <div style="display:flex;gap:8px;align-items:center">
@@ -1380,10 +1380,10 @@ function buildSectionsToggle() {
   return draft.sections.map(sec => `
     <div class="toggle-row">
       <div>
-        <div class="toggle-label">${sectionLabels[sec.id] || sec.id}<span class="section-id-badge">${sec.id}</span></div>
-        <div class="toggle-sub">${sec.type}</div>
+        <div class="toggle-label">${esc(sectionLabels[sec.id] || sec.id)}<span class="section-id-badge">${esc(sec.id)}</span></div>
+        <div class="toggle-sub">${esc(sec.type)}</div>
       </div>
-      <label class="switch"><input type="checkbox" data-section-id="${sec.id}" ${sec.visible ? 'checked' : ''}><span class="switch-slider"></span></label>
+      <label class="switch"><input type="checkbox" data-section-id="${esc(sec.id)}" ${sec.visible ? 'checked' : ''}><span class="switch-slider"></span></label>
     </div>
   `).join('');
 }

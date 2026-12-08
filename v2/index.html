@@ -111,7 +111,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Buckhorn Ranch — Sulphur, Oklahoma</title>
-  <meta name="description" content="">
+  <meta name="description" content="Trophy whitetail, exotics and wingshooting in the Arbuckle Mountains outside Sulphur, Oklahoma.">
+  <!-- Link preview shown when the site is texted or shared -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Buckhorn Ranch">
+  <meta property="og:title" content="Buckhorn Ranch — Sulphur, Oklahoma">
+  <meta property="og:description" content="Trophy whitetail, exotics and wingshooting in the Arbuckle Mountains outside Sulphur, Oklahoma.">
+  <meta property="og:url" content="https://www.buckhornranch.net/">
+  <meta property="og:image" content="https://www.buckhornranch.net/img/site-preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Buckhorn Ranch brand">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/site-icon-32.png">
+  <link rel="apple-touch-icon" href="/img/site-icon-180.png">
   <meta name="robots" content="index, follow">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1873,7 +1886,7 @@
         html += builder(data);
       } catch (e) {
         console.error('[buckhorn] Section builder error for ' + sec.id + ':', e);
-        html += '<section id="' + sec.id + '" style="padding:40px;text-align:center;color:rgba(255,255,255,0.4)"><p>Section temporarily unavailable</p></section>';
+        html += '<section id="' + escape(sec.id) + '" style="padding:40px;text-align:center;color:rgba(255,255,255,0.4)"><p>Section temporarily unavailable</p></section>';
       }
     });
 

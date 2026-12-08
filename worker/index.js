@@ -19,7 +19,23 @@ const SESSION_TTL = 43200; // 12 hours
 const AUTH_RATE_WINDOW = 900; // 15 min
 const AUTH_RATE_MAX = 5;
 const TIMMY_RATE_MAX = 20;
-const DEV_RATE_MAX = 0; // 0 = unlimited
+const DEV_RATE_MAX = 30; // per session per hour (0 = unlimited)
+
+// Timmy requests are rebuilt on the server. The browser cannot choose the model or token budget.
+const TIMMY_MODEL = 'claude-haiku-4-5-20251001';
+const TIMMY_MAX_TOKENS = 1024;
+const TIMMY_MAX_SYSTEM_CHARS = 400000;
+const TIMMY_MAX_MESSAGES = 60;
+const TIMMY_MAX_MESSAGE_CHARS = 20000;
+
+// The only cross-origin caller allowed. The admin itself is same-origin and needs no CORS.
+const ALLOWED_ORIGIN = 'https://admin.buckhornranch.net';
+
+const PHOTO_ID_RE = /^photo-\d{10,16}-[0-9a-f]{4,16}$/;
+const RENDITION_WIDTHS = [480, 960, 1600, 2400];
+const RENDITION_EXTS = ['webp', 'jpeg', 'jpg', 'png'];
+const MAX_RENDITION_B64_CHARS = 24 * 1024 * 1024;
+const MIN_PASSCODE_LENGTH = 8;
 const VERSIONS_CAP = 25;
 const AUDIT_CAP = 500;
 const HISTORY_CAP = 40;
@@ -254,6 +270,63 @@ async function handleAdminPage() {
   });
 }
 
+// Build the request sent to Anthropic from scratch. Only the conversation text and the
+// site-content prompt come from the browser; model, token budget and everything else are fixed here.
+function buildTimmyRequest(reqBody) {
+  const toText = (c) => {
+    if (typeof c === 'string') return c;
+    if (Array.isArray(c)) return c.filter(b => b && b.type === 'text' && typeof b.text === 'string').map(b => b.text).join('\n');
+    return '';
+  };
+  let messages = (Array.isArray(reqBody?.messages) ? reqBody.messages : [])
+    .filter(m => m && (m.role === 'user' || m.role === 'assistant'))
+    .map(m => ({ role: m.role, content: toText(m.content).slice(0, TIMMY_MAX_MESSAGE_CHARS) }))
+    .filter(m => m.content.trim() !== '')
+    .slice(-TIMMY_MAX_MESSAGES);
+  while (messages.length && messages[0].role !== 'user') messages = messages.slice(1);
+  if (!messages.length) return null;
+  const out = { model: TIMMY_MODEL, max_tokens: TIMMY_MAX_TOKENS, messages, stream: reqBody?.stream === true };
+  if (typeof reqBody?.system === 'string' && reqBody.system) out.system = reqBody.system.slice(0, TIMMY_MAX_SYSTEM_CHARS);
+  return out;
+}
+
+// Some older photos have no rendition list, so the public site has to guess file names.
+// Look the real files up in the repo once and record them on the photo.
+async function fillMissingRenditions(env, draft) {
+  if (!draft || !Array.isArray(draft.photos)) return draft;
+  const isLegacy = (id) => /\.(jpe?g|png|gif)$/i.test(id || '');
+  const needs = draft.photos.some(p => p && !isLegacy(p.id || p.photoId) && !(Array.isArray(p.renditions) && p.renditions.length));
+  if (!needs) return draft;
+  let names;
+  try {
+    const res = await ghApi(env, 'GET', `/repos/${GH_OWNER}/${GH_REPO}/git/trees/${GH_BRANCH}:img`);
+    if (!res.ok) return draft;
+    const data = await res.json();
+    names = (data.tree || []).filter(t => t.type === 'blob').map(t => t.path);
+  } catch { return draft; }
+  const byId = new Map();
+  for (const name of names) {
+    const m = name.match(/^(.+)-(\d+)\.(webp|jpe?g|png)$/i);
+    if (!m) continue;
+    const width = parseInt(m[2], 10);
+    if (!byId.has(m[1])) byId.set(m[1], new Map());
+    const widths = byId.get(m[1]);
+    // one file per width; prefer webp when both exist
+    if (!widths.has(width) || /\.webp$/i.test(name)) widths.set(width, `img/${name}`);
+  }
+  return {
+    ...draft,
+    photos: draft.photos.map((p) => {
+      const id = p && (p.id || p.photoId);
+      if (!p || isLegacy(id) || (Array.isArray(p.renditions) && p.renditions.length)) return p;
+      const widths = byId.get(id);
+      if (!widths || !widths.size) return p;
+      const renditions = Array.from(widths.keys()).sort((a, b) => a - b).map(w => ({ width: w, filePath: widths.get(w) }));
+      return { ...p, renditions };
+    }),
+  };
+}
+
 // Files the admin assistant is allowed to create or change.
 function isAdminWritablePath(path) {
   if (typeof path !== 'string' || path.includes('..') || path.startsWith('/')) return false;
@@ -276,12 +349,12 @@ function stripPreviews(draft) {
 async function handleGetDraft(env) {
   const raw = await env.BHR_KV.get('draft:current');
   if (raw) {
-    try { return json(JSON.parse(raw)); } catch { /* fall through */ }
+    try { return json(await fillMissingRenditions(env, stripPreviews(JSON.parse(raw)))); } catch { /* fall through */ }
   }
   const res = await fetch(`${GH_RAW}/content.json`);
   if (!res.ok) return err('Could not load content.json from GitHub', 502);
   const data = await res.json();
-  return json(data);
+  return json(await fillMissingRenditions(env, data));
 }
 
 async function handlePutDraft(request, env) {
@@ -306,8 +379,9 @@ async function handlePublish(request, env) {
   let body;
   try { body = await request.json(); } catch { return err('Invalid JSON'); }
   const summary = body.summary;
-  const draft = stripPreviews(body.draft);
+  let draft = stripPreviews(body.draft);
   if (!draft || !summary) return err('draft and summary required');
+  draft = await fillMissingRenditions(env, draft);
 
   // Preflight checks
   if (!draft.ranch?.name?.value) return err('ranch.name.value is required', 400);
@@ -431,7 +505,9 @@ async function handleTimmy(request, env, session) {
 
   let reqBody;
   try { reqBody = await request.json(); } catch { return err('Invalid JSON'); }
-  const isStreaming = reqBody.stream === true;
+  const upstreamBody = buildTimmyRequest(reqBody);
+  if (!upstreamBody) return err('messages required', 400);
+  const isStreaming = upstreamBody.stream === true;
 
   const anthropicRes = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -439,9 +515,8 @@ async function handleTimmy(request, env, session) {
       'x-api-key': env.ANTHROPIC_KEY,
       'anthropic-version': '2023-06-01',
       'content-type': 'application/json',
-      'anthropic-dangerous-direct-browser-access': 'true',
     },
-    body: JSON.stringify(reqBody),
+    body: JSON.stringify(upstreamBody),
   });
 
   if (isStreaming) {
@@ -485,7 +560,7 @@ async function handleTimmy(request, env, session) {
   const histKey = `timmy-history:${session.sessionId}`;
   const histRaw = await env.BHR_KV.get(histKey);
   const history = histRaw ? JSON.parse(histRaw) : [];
-  const userMsg = reqBody.messages?.[reqBody.messages.length - 1];
+  const userMsg = upstreamBody.messages[upstreamBody.messages.length - 1];
   const assistantContent = responseData.content?.[0]?.text || '';
   if (userMsg) history.push(userMsg);
   if (assistantContent) history.push({ role: 'assistant', content: assistantContent });
@@ -524,7 +599,7 @@ async function handleTimmyDev(request, env, session) {
   const monthKey = getCurrentMonthKey();
   const spendRaw = await env.BHR_KV.get(monthKey);
   const currentSpend = spendRaw ? parseFloat(spendRaw) : 0;
-  const spendLimit = parseFloat(env.SPEND_LIMIT || '10');
+  const spendLimit = parseFloat(env.SPEND_CAP_DOLLARS || env.SPEND_LIMIT || '10');
   if (currentSpend >= spendLimit) {
     return new Response(JSON.stringify({ error: 'Monthly budget reached.' }), { status: 402, headers: { 'Content-Type': 'application/json', ...SECURE_HEADERS } });
   }
@@ -678,8 +753,8 @@ async function handleChangePasscode(request, env, session) {
   let body;
   try { body = await request.json(); } catch { return err('Invalid JSON'); }
   const { newPasscode } = body;
-  if (!newPasscode || typeof newPasscode !== 'string' || newPasscode.length < 4) {
-    return err('Passcode must be at least 4 characters', 400);
+  if (!newPasscode || typeof newPasscode !== 'string' || newPasscode.length < MIN_PASSCODE_LENGTH) {
+    return err(`Passcode must be at least ${MIN_PASSCODE_LENGTH} characters`, 400);
   }
   const hash = await hexDigest(newPasscode);
   await env.BHR_KV.put('config:passcode-hash', hash);
@@ -689,8 +764,15 @@ async function handleChangePasscode(request, env, session) {
 async function handleImageUpload(request, env) {
   let body;
   try { body = await request.json(); } catch { return err('Invalid JSON'); }
-  const { photoId, filename, renditions, metadata } = body;
+  const { photoId, renditions, metadata } = body;
   if (!photoId || !Array.isArray(renditions)) return err('photoId and renditions required');
+  if (typeof photoId !== 'string' || !PHOTO_ID_RE.test(photoId)) return err('Invalid photoId', 400);
+  if (renditions.length < 1 || renditions.length > RENDITION_WIDTHS.length) return err('Invalid renditions', 400);
+  for (const r of renditions) {
+    if (!r || !RENDITION_WIDTHS.includes(r.width) || !RENDITION_EXTS.includes(r.ext)) return err('Invalid rendition width or type', 400);
+    if (typeof r.data !== 'string' || !r.data || r.data.length > MAX_RENDITION_B64_CHARS || !/^[A-Za-z0-9+/=\s]+$/.test(r.data.slice(0, 2000))) return err('Invalid rendition data', 400);
+  }
+  const filename = String(body.filename || 'photo').replace(/[\r\n\t]/g, ' ').slice(0, 120);
 
   // Verify token has write access before processing renditions
   const tokenCheck = await ghApi(env, 'GET', `/repos/${GH_OWNER}/${GH_REPO}`);
@@ -761,8 +843,10 @@ async function handleImageDelete(env, photoId) {
   const deletedFiles = [];
 
   // Move each rendition to trash/ and delete original
-  for (const rendition of (photo.renditions || [])) {
-    const { width } = rendition;
+  const fileOpsAllowed = typeof photoId === 'string' && PHOTO_ID_RE.test(photoId);
+  for (const rendition of (fileOpsAllowed ? (photo.renditions || []) : [])) {
+    const width = Number(rendition && rendition.width);
+    if (!RENDITION_WIDTHS.includes(width)) continue;
     // Infer extension from the stored renditions (best-effort)
     const exts = ['webp', 'jpeg', 'jpg'];
     for (const ext of exts) {
@@ -1067,18 +1151,23 @@ async function handleRequest(request, env) {
     const path = url.pathname;
     const method = request.method;
 
-    // OPTIONS preflight (for dev CORS)
+    // CORS preflight: only the custom domain is ever allowed. The admin is same-origin and never needs it.
+    const reqOrigin = request.headers.get('Origin');
     if (method === 'OPTIONS') {
-      return new Response(null, {
-        status: 204,
-        headers: {
-          'Access-Control-Allow-Origin': request.headers.get('Origin') || '*',
-          'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type, Cookie',
-          'Access-Control-Allow-Credentials': 'true',
-          'Access-Control-Max-Age': '86400',
-        },
-      });
+      const headers = { 'Vary': 'Origin' };
+      if (reqOrigin === ALLOWED_ORIGIN) {
+        headers['Access-Control-Allow-Origin'] = ALLOWED_ORIGIN;
+        headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS';
+        headers['Access-Control-Allow-Headers'] = 'Content-Type';
+        headers['Access-Control-Allow-Credentials'] = 'true';
+        headers['Access-Control-Max-Age'] = '86400';
+      }
+      return new Response(null, { status: 204, headers });
+    }
+
+    // Refuse state-changing requests sent from any other website.
+    if (method !== 'GET' && method !== 'HEAD' && reqOrigin && reqOrigin !== url.origin && reqOrigin !== ALLOWED_ORIGIN) {
+      return err('Cross-site request refused', 403);
     }
 
     // ── Public routes ──────────────────────────────────────────────────────────

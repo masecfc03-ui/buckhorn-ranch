@@ -2871,67 +2871,217 @@
       "id": "photo-1787867495310-3c06f1",
       "photoId": "photo-1787867495310-3c06f1",
       "filename": "IMG_1295.jpeg",
-      "metadata": {}
+      "metadata": {},
+      "renditions": [
+        {
+          "width": 480,
+          "filePath": "img/photo-1787867495310-3c06f1-480.jpeg"
+        }
+      ]
     },
     {
       "id": "photo-1787867498248-676dc1",
       "photoId": "photo-1787867498248-676dc1",
       "filename": "IMG_7695.jpeg",
-      "metadata": {}
+      "metadata": {},
+      "renditions": [
+        {
+          "width": 480,
+          "filePath": "img/photo-1787867498248-676dc1-480.jpeg"
+        }
+      ]
     },
     {
       "id": "photo-1787867500388-667c81",
       "photoId": "photo-1787867500388-667c81",
       "filename": "IMG_0881.jpeg",
-      "metadata": {}
+      "metadata": {},
+      "renditions": [
+        {
+          "width": 480,
+          "filePath": "img/photo-1787867500388-667c81-480.jpeg"
+        },
+        {
+          "width": 960,
+          "filePath": "img/photo-1787867500388-667c81-960.jpeg"
+        },
+        {
+          "width": 1600,
+          "filePath": "img/photo-1787867500388-667c81-1600.jpeg"
+        },
+        {
+          "width": 2400,
+          "filePath": "img/photo-1787867500388-667c81-2400.jpeg"
+        }
+      ]
     },
     {
       "id": "photo-1787867543815-56354d",
       "photoId": "photo-1787867543815-56354d",
       "filename": "FullSizeRender.jpeg",
-      "metadata": {}
+      "metadata": {},
+      "renditions": [
+        {
+          "width": 480,
+          "filePath": "img/photo-1787867543815-56354d-480.jpeg"
+        },
+        {
+          "width": 960,
+          "filePath": "img/photo-1787867543815-56354d-960.jpeg"
+        },
+        {
+          "width": 1600,
+          "filePath": "img/photo-1787867543815-56354d-1600.jpeg"
+        },
+        {
+          "width": 2400,
+          "filePath": "img/photo-1787867543815-56354d-2400.jpeg"
+        }
+      ]
     },
     {
       "id": "photo-1787867575358-3e6d4a",
       "photoId": "photo-1787867575358-3e6d4a",
       "filename": "FullSizeRender.jpeg",
-      "metadata": {}
+      "metadata": {},
+      "renditions": [
+        {
+          "width": 480,
+          "filePath": "img/photo-1787867575358-3e6d4a-480.jpeg"
+        },
+        {
+          "width": 960,
+          "filePath": "img/photo-1787867575358-3e6d4a-960.jpeg"
+        },
+        {
+          "width": 1600,
+          "filePath": "img/photo-1787867575358-3e6d4a-1600.jpeg"
+        }
+      ]
     },
     {
       "id": "photo-1787867736109-bec512",
       "photoId": "photo-1787867736109-bec512",
       "filename": "IMG_4235.jpeg",
-      "metadata": {}
+      "metadata": {},
+      "renditions": [
+        {
+          "width": 480,
+          "filePath": "img/photo-1787867736109-bec512-480.jpeg"
+        },
+        {
+          "width": 960,
+          "filePath": "img/photo-1787867736109-bec512-960.jpeg"
+        },
+        {
+          "width": 1600,
+          "filePath": "img/photo-1787867736109-bec512-1600.jpeg"
+        },
+        {
+          "width": 2400,
+          "filePath": "img/photo-1787867736109-bec512-2400.jpeg"
+        }
+      ]
     },
     {
       "id": "photo-1787867772104-48e31a",
       "photoId": "photo-1787867772104-48e31a",
       "filename": "IMG_0881.jpeg",
-      "metadata": {}
+      "metadata": {},
+      "renditions": [
+        {
+          "width": 480,
+          "filePath": "img/photo-1787867772104-48e31a-480.jpeg"
+        },
+        {
+          "width": 960,
+          "filePath": "img/photo-1787867772104-48e31a-960.jpeg"
+        },
+        {
+          "width": 1600,
+          "filePath": "img/photo-1787867772104-48e31a-1600.jpeg"
+        },
+        {
+          "width": 2400,
+          "filePath": "img/photo-1787867772104-48e31a-2400.jpeg"
+        }
+      ]
     },
     {
       "id": "photo-1787867876963-e544d9",
       "photoId": "photo-1787867876963-e544d9",
       "filename": "IMG_0786.jpeg",
-      "metadata": {}
+      "metadata": {},
+      "renditions": [
+        {
+          "width": 480,
+          "filePath": "img/photo-1787867876963-e544d9-480.jpeg"
+        }
+      ]
     },
     {
       "id": "photo-1787867880537-372471",
       "photoId": "photo-1787867880537-372471",
       "filename": "IMG_0771.jpeg",
-      "metadata": {}
+      "metadata": {},
+      "renditions": [
+        {
+          "width": 480,
+          "filePath": "img/photo-1787867880537-372471-480.jpeg"
+        },
+        {
+          "width": 960,
+          "filePath": "img/photo-1787867880537-372471-960.jpeg"
+        }
+      ]
     },
     {
       "id": "photo-1787867939761-29896b",
       "photoId": "photo-1787867939761-29896b",
       "filename": "FullSizeRender.jpeg",
-      "metadata": {}
+      "metadata": {},
+      "renditions": [
+        {
+          "width": 480,
+          "filePath": "img/photo-1787867939761-29896b-480.jpeg"
+        },
+        {
+          "width": 960,
+          "filePath": "img/photo-1787867939761-29896b-960.jpeg"
+        },
+        {
+          "width": 1600,
+          "filePath": "img/photo-1787867939761-29896b-1600.jpeg"
+        },
+        {
+          "width": 2400,
+          "filePath": "img/photo-1787867939761-29896b-2400.jpeg"
+        }
+      ]
     },
     {
       "id": "photo-1787868536493-d2ffe7",
       "photoId": "photo-1787868536493-d2ffe7",
       "filename": "IMG_1232.jpeg",
-      "metadata": {}
+      "metadata": {},
+      "renditions": [
+        {
+          "width": 480,
+          "filePath": "img/photo-1787868536493-d2ffe7-480.jpeg"
+        },
+        {
+          "width": 960,
+          "filePath": "img/photo-1787868536493-d2ffe7-960.jpeg"
+        },
+        {
+          "width": 1600,
+          "filePath": "img/photo-1787868536493-d2ffe7-1600.jpeg"
+        },
+        {
+          "width": 2400,
+          "filePath": "img/photo-1787868536493-d2ffe7-2400.jpeg"
+        }
+      ]
     },
     {
       "id": "photo-1787879703685-6302f6",
