@@ -1,0 +1,51 @@
+name: Worker check (no deploy)
+
+# Read-only. Confirms the Cloudflare token works and compares what is live with the repo.
+on:
+  push:
+    branches: [v2-rebuild]
+    paths:
+      - '.github/workflows/worker-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT: c7b73915d81382942e06faea38359c6d
+      CF_API: https://api.cloudflare.com/client/v4
+      WORKER: buckhorn-proxy
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            worker
+      - name: Token is set and valid
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "CLOUDFLARE_API_TOKEN secret is empty"; exit 1; }
+          curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$CF_API/user/tokens/verify" | jq '{success, status: .result.status, errors}'
+      - name: Live Worker settings (names only, no values)
+        run: |
+          curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$CF_API/accounts/$CF_ACCOUNT/workers/scripts/$WORKER/settings" \
+            | jq '{success, errors, compatibility_date: .result.compatibility_date, compatibility_flags: .result.compatibility_flags, bindings: [.result.bindings[]? | {name, type}]}'
+      - name: Live Worker triggers
+        run: |
+          echo "custom domains:"; curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$CF_API/accounts/$CF_ACCOUNT/workers/domains" | jq '[.result[]? | {hostname, service, environment}]'
+          echo "workers.dev subdomain:"; curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$CF_API/accounts/$CF_ACCOUNT/workers/scripts/$WORKER/subdomain" | jq '.result'
+          echo "cron schedules:"; curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$CF_API/accounts/$CF_ACCOUNT/workers/scripts/$WORKER/schedules" | jq '[.result.schedules[]? | .cron]'
+      - name: Compare live code with the repo
+        run: |
+          code=$(curl -sS -o deployed.body -D deployed.headers -w '%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$CF_API/accounts/$CF_ACCOUNT/workers/scripts/$WORKER/content/v2")
+          echo "content/v2 http status: $code"
+          if [ "$code" != "200" ]; then
+            code=$(curl -sS -o deployed.body -D deployed.headers -w '%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$CF_API/accounts/$CF_ACCOUNT/workers/scripts/$WORKER")
+            echo "script download http status: $code"
+          fi
+          python3 worker/ci/compare_deployed.py deployed.headers deployed.body worker/index.js
+      - name: Wrangler dry run (builds, does not deploy)
+        working-directory: worker
+        run: npx --yes wrangler@4 deploy --dry-run 2>&1 | tail -25
