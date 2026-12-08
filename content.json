@@ -2,12 +2,12 @@
   "meta": {
     "schemaVersion": 1,
     "seasonYear": "2026-2027",
-    "publishedAt": "2026-12-08T04:11:56.101Z",
+    "publishedAt": "2026-12-08T04:40:48.567Z",
     "publishedSummary": "Update ranch content — Dec 7, 2026"
   },
   "ranch": {
     "name": {
-      "value": "BUCKHORN RANCHh",
+      "value": "BUCKHORN RANCH",
       "type": "text",
       "label": "Ranch name"
     },
