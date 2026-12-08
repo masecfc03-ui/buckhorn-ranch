@@ -1,6 +1,6 @@
 name: Worker check (no deploy)
 
-# Read-only. Confirms the Cloudflare token works and compares what is live with the repo.
+# Read-only (run 2). Confirms the Cloudflare token works and compares what is live with the repo.
 on:
   push:
     branches: [v2-rebuild]
@@ -46,6 +46,9 @@ jobs:
             echo "script download http status: $code"
           fi
           python3 worker/ci/compare_deployed.py deployed.headers deployed.body worker/index.js
-      - name: Wrangler dry run (builds, does not deploy)
+      - name: Bundle the repo code the way a deploy would, then compare with live
         working-directory: worker
-        run: npx --yes wrangler@4 deploy --dry-run 2>&1 | tail -25
+        run: |
+          npx --yes wrangler@4 deploy --dry-run --outdir ../bundle 2>&1 | tail -8
+          ls -l ../bundle
+          python3 ci/compare_deployed.py ../deployed.headers ../deployed.body ../bundle/index.js
