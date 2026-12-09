@@ -2,7 +2,7 @@
   "meta": {
     "schemaVersion": 1,
     "seasonYear": "2026-2027",
-    "publishedAt": "2026-12-08T04:40:48.567Z",
+    "publishedAt": "2026-12-08T04:42:00.569Z",
     "publishedSummary": "Update ranch content — Dec 7, 2026"
   },
   "ranch": {
@@ -3716,11 +3716,11 @@
       "id": "ag-wt-1",
       "type": "whitetail",
       "name": {
-        "value": "Trophy Bucks",
+        "value": "250” +",
         "type": "text"
       },
       "score": {
-        "value": "250\" +",
+        "value": "Trophy Whitetail",
         "type": "text"
       },
       "photoIds": [
@@ -3843,11 +3843,11 @@
       "id": "ag-wt-1787586611137",
       "type": "whitetail",
       "name": {
-        "value": "Trophy Bucks",
+        "value": "200”-249”",
         "type": "text"
       },
       "score": {
-        "value": "200\"-249\"",
+        "value": "Trophy Whitetail",
         "type": "text"
       },
       "photoIds": [
@@ -3860,11 +3860,11 @@
       "id": "ag-wt-1787586635077",
       "type": "whitetail",
       "name": {
-        "value": "Trophy Bucks",
+        "value": "190”-199”",
         "type": "text"
       },
       "score": {
-        "value": "190\"-199\"",
+        "value": "Trophy Whitetail",
         "type": "text"
       },
       "photoIds": [
@@ -3881,11 +3881,11 @@
       "id": "ag-wt-1787586805776",
       "type": "whitetail",
       "name": {
-        "value": "Trophy Bucks",
+        "value": "180”-189”",
         "type": "text"
       },
       "score": {
-        "value": "180\"-189\"",
+        "value": "Trophy Whitetail",
         "type": "text"
       },
       "photoIds": [
@@ -3900,11 +3900,11 @@
       "id": "ag-wt-1787586844193",
       "type": "whitetail",
       "name": {
-        "value": "Trophy Bucks",
+        "value": "170”-179”",
         "type": "text"
       },
       "score": {
-        "value": "170\"-179\"",
+        "value": "Trophy Whitetail",
         "type": "text"
       },
       "photoIds": [
@@ -3918,11 +3918,11 @@
       "id": "ag-wt-1787586845513",
       "type": "whitetail",
       "name": {
-        "value": "Trophy Bucks",
+        "value": "160”-169”",
         "type": "text"
       },
       "score": {
-        "value": "160\"-169\"",
+        "value": "Trophy Whitetail",
         "type": "text"
       },
       "photoIds": [
@@ -3938,11 +3938,11 @@
       "id": "ag-wt-1787586942014",
       "type": "whitetail",
       "name": {
-        "value": "Trophy Bucks",
+        "value": "150”-159”",
         "type": "text"
       },
       "score": {
-        "value": "150\"-159\"",
+        "value": "Trophy Whitetail",
         "type": "text"
       },
       "photoIds": [
@@ -3958,11 +3958,11 @@
       "id": "ag-wt-1787587056012",
       "type": "whitetail",
       "name": {
-        "value": "Trophy Bucks",
+        "value": "130”-149”",
         "type": "text"
       },
       "score": {
-        "value": "130\"-149\"",
+        "value": "Trophy Whitetail",
         "type": "text"
       },
       "photoIds": [
